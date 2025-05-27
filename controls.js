@@ -22,10 +22,16 @@ export class SpaceControls {
         this.inertia = 0.9;
         this.velocity = new THREE.Vector3();
         
+        // Zoom settings
+        this.minFov = 10;
+        this.maxFov = 120;
+        this.defaultFov = 75;
+        
         // Mobile support
         this.isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
         this.joystick = null;
         this.touchControls = { x: 0, y: 0 };
+        this.lastPinchDistance = 0;
         
         this.setupEventListeners();
         this.setupMobileControls();
@@ -124,6 +130,11 @@ export class SpaceControls {
         if (event.touches.length === 1) {
             this.lastTouchX = event.touches[0].clientX;
             this.lastTouchY = event.touches[0].clientY;
+        } else if (event.touches.length === 2) {
+            // Start pinch gesture
+            const dx = event.touches[0].clientX - event.touches[1].clientX;
+            const dy = event.touches[0].clientY - event.touches[1].clientY;
+            this.lastPinchDistance = Math.sqrt(dx * dx + dy * dy);
         }
     }
 
@@ -142,6 +153,18 @@ export class SpaceControls {
             
             this.lastTouchX = event.touches[0].clientX;
             this.lastTouchY = event.touches[0].clientY;
+        } else if (event.touches.length === 2) {
+            // Handle pinch zoom
+            const dx = event.touches[0].clientX - event.touches[1].clientX;
+            const dy = event.touches[0].clientY - event.touches[1].clientY;
+            const currentDistance = Math.sqrt(dx * dx + dy * dy);
+            
+            if (this.lastPinchDistance > 0) {
+                const scale = this.lastPinchDistance / currentDistance;
+                this.adjustZoom(scale > 1 ? 1 : -1, 0.1);
+            }
+            
+            this.lastPinchDistance = currentDistance;
         }
     }
 
@@ -152,15 +175,22 @@ export class SpaceControls {
     onWheel(event) {
         event.preventDefault();
         
-        // Adjust movement speed with mouse wheel
-        const delta = event.deltaY > 0 ? 0.9 : 1.1;
-        this.movementSpeed = Math.max(10, Math.min(100000, this.movementSpeed * delta));
+        // Zoom camera by adjusting FOV
+        this.adjustZoom(event.deltaY, 0.05);
+    }
+
+    adjustZoom(direction, intensity) {
+        const zoomFactor = direction > 0 ? 1 + intensity : 1 - intensity;
+        const newFov = this.camera.fov * zoomFactor;
         
-        // Update UI speed indicator
+        this.camera.fov = Math.max(this.minFov, Math.min(this.maxFov, newFov));
+        this.camera.updateProjectionMatrix();
+        
+        // Update UI zoom indicator
         const speedControl = document.getElementById('speed-control');
         if (speedControl) {
-            const speedMultiplier = Math.round(this.movementSpeed / 1000);
-            speedControl.textContent = `Speed: ${speedMultiplier}x`;
+            const zoomLevel = Math.round((this.defaultFov / this.camera.fov) * 100) / 100;
+            speedControl.textContent = `Zoom: ${zoomLevel}x`;
         }
     }
 
@@ -228,14 +258,13 @@ export class SpaceControls {
 
     dispose() {
         // Clean up event listeners
-        document.removeEventListener('keydown', this.onKeyDown);
-        document.removeEventListener('keyup', this.onKeyUp);
-        document.removeEventListener('pointerlockchange', this.onPointerLockChange);
-        document.removeEventListener('mousemove', this.onMouseMove);
+        document.removeEventListener('keydown', (e) => this.onKeyDown(e));
+        document.removeEventListener('keyup', (e) => this.onKeyUp(e));
+        document.removeEventListener('pointerlockchange', () => this.onPointerLockChange());
+        document.removeEventListener('mousemove', (e) => this.onMouseMove(e));
         
         if (this.joystick) {
             this.joystick.destroy();
         }
     }
 }
-

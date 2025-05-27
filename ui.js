@@ -23,13 +23,16 @@ export class SpaceUI {
     }
 
     hideLoading() {
+        // Hide loading screen faster and more reliably
         setTimeout(() => {
             const loadingScreen = document.getElementById('loading-screen');
-            loadingScreen.style.opacity = '0';
-            setTimeout(() => {
-                loadingScreen.style.display = 'none';
-            }, 500);
-        }, 2000);
+            if (loadingScreen) {
+                loadingScreen.style.opacity = '0';
+                setTimeout(() => {
+                    loadingScreen.style.display = 'none';
+                }, 300);
+            }
+        }, 1000);
     }
 
     switchSystem(systemName) {
@@ -81,7 +84,7 @@ export class SpaceUI {
         this.celestialRenderer.setTimeScale(newSpeed);
         
         const button = document.getElementById('speed-control');
-        button.textContent = `Speed: ${newSpeed}x`;
+        button.textContent = `Time: ${newSpeed}x`;
     }
 
     focusOnObject(objectName) {
@@ -186,4 +189,3 @@ export class SpaceUI {
         }
     }
 }
-
