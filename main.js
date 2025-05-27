@@ -33,18 +33,24 @@ class SpaceExplorer {
 
     setupScene() {
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x000008);
+        this.scene.background = new THREE.Color(0x000002);
         
-        // Add ambient light
-        const ambientLight = new THREE.AmbientLight(0x404040, 0.1);
+        // Enhanced ambient light for better visibility
+        const ambientLight = new THREE.AmbientLight(0x202040, 0.15);
         this.scene.add(ambientLight);
+        
+        // Add subtle directional light for depth
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.05);
+        dirLight.position.set(1, 1, 0.5);
+        this.scene.add(dirLight);
     }
 
     setupRenderer() {
         this.renderer = new THREE.WebGLRenderer({
             canvas: document.getElementById('space-canvas'),
             antialias: true,
-            powerPreference: 'high-performance'
+            powerPreference: 'high-performance',
+            alpha: false
         });
         
         this.renderer.setSize(window.innerWidth, window.innerHeight);
@@ -53,7 +59,8 @@ class SpaceExplorer {
         this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         this.renderer.outputEncoding = THREE.sRGBEncoding;
         this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        this.renderer.toneMappingExposure = 0.8;
+        this.renderer.toneMappingExposure = 1.0;
+        this.renderer.gammaFactor = 2.2;
     }
 
     setupCamera() {
@@ -133,6 +140,9 @@ class SpaceExplorer {
             if (intersectedObject.userData && intersectedObject.userData.type) {
                 this.ui.handleObjectClick(intersectedObject);
             }
+        } else {
+            // Click on empty space - hide info panel
+            this.ui.hideInfoPanel();
         }
     }
 
@@ -165,4 +175,3 @@ class SpaceExplorer {
 document.addEventListener('DOMContentLoaded', () => {
     new SpaceExplorer();
 });
-

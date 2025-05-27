@@ -5,6 +5,7 @@ export class SpaceUI {
         this.celestialRenderer = celestialRenderer;
         this.spaceControls = spaceControls;
         this.selectedObject = null;
+        this.quickFocusRequested = false;
         
         this.setupEventListeners();
         this.hideLoading();
@@ -20,6 +21,9 @@ export class SpaceUI {
         document.getElementById('toggle-labels').addEventListener('click', () => this.toggleLabels());
         document.getElementById('speed-control').addEventListener('click', () => this.cycleSpeed());
         document.getElementById('close-panel').addEventListener('click', () => this.hideInfoPanel());
+        
+        // Add double-click for quick object focus
+        document.addEventListener('dblclick', (e) => this.handleDoubleClick(e));
     }
 
     hideLoading() {
@@ -66,6 +70,7 @@ export class SpaceUI {
             this.spaceControls.resetView(sun);
         }
         this.hideInfoPanel();
+        this.updateLocationInfo(this.spaceControls.camera.position);
     }
 
     toggleLabels() {
@@ -75,7 +80,7 @@ export class SpaceUI {
     }
 
     cycleSpeed() {
-        const speeds = [0.1, 0.5, 1, 2, 5, 10, 50, 100];
+        const speeds = [0.1, 0.5, 1, 2, 5, 10, 50, 100, 1000];
         const currentSpeed = this.celestialRenderer.timeScale;
         const currentIndex = speeds.indexOf(currentSpeed);
         const nextIndex = (currentIndex + 1) % speeds.length;
@@ -84,7 +89,11 @@ export class SpaceUI {
         this.celestialRenderer.setTimeScale(newSpeed);
         
         const button = document.getElementById('speed-control');
-        button.textContent = `Time: ${newSpeed}x`;
+        if (newSpeed >= 1) {
+            button.textContent = `Time: ${newSpeed}x`;
+        } else {
+            button.textContent = `Time: ${newSpeed}x`;
+        }
     }
 
     focusOnObject(objectName) {
@@ -168,24 +177,48 @@ export class SpaceUI {
     }
 
     updateLocationInfo(cameraPosition) {
-        // Update location based on camera position
+        // More accurate location updates
         const locationElement = document.getElementById('current-location');
         const distance = cameraPosition.length();
         
-        if (distance < 1e6) {
-            locationElement.textContent = 'Inner Solar System';
-        } else if (distance < 1e9) {
-            locationElement.textContent = 'Outer Solar System';
-        } else if (distance < 1e12) {
-            locationElement.textContent = 'Kuiper Belt Region';
+        // Convert to more meaningful units
+        const au = distance / (149597870.7 * 0.1); // Adjusted for our scale
+        
+        if (au < 0.1) {
+            locationElement.textContent = `Near Surface (${(au * 149597870.7).toFixed(0)} km)`;
+        } else if (au < 1) {
+            locationElement.textContent = `Inner System (${au.toFixed(2)} AU)`;
+        } else if (au < 5) {
+            locationElement.textContent = `Inner Planets (${au.toFixed(1)} AU)`;
+        } else if (au < 30) {
+            locationElement.textContent = `Outer Planets (${au.toFixed(1)} AU)`;
+        } else if (au < 100) {
+            locationElement.textContent = `Kuiper Belt (${au.toFixed(0)} AU)`;
         } else {
-            locationElement.textContent = 'Interstellar Space';
+            const ly = au / 63241;
+            locationElement.textContent = `Interstellar (${ly.toFixed(2)} LY)`;
+        }
+    }
+
+    handleDoubleClick(event) {
+        // Quick focus on clicked object
+        const canvas = document.getElementById('space-canvas');
+        const rect = canvas.getBoundingClientRect();
+        if (event.target === canvas) {
+            // Will be handled by the raycaster in main.js
+            this.quickFocusRequested = true;
         }
     }
 
     handleObjectClick(intersectedObject) {
         if (intersectedObject && intersectedObject.userData) {
             this.showObjectInfo(intersectedObject);
+            
+            // Auto-focus if double-click was detected
+            if (this.quickFocusRequested) {
+                this.focusOnObject(intersectedObject.userData.name);
+                this.quickFocusRequested = false;
+            }
         }
     }
 }

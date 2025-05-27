@@ -15,38 +15,45 @@ export class CelestialRenderer {
     }
 
     createMaterials() {
-        // Star material with glow effect
+        // Enhanced star material with realistic glow
         this.starMaterial = new THREE.ShaderMaterial({
             uniforms: {
                 time: { value: 0 },
-                color: { value: new THREE.Color(0xffffff) }
+                color: { value: new THREE.Color(0xffffff) },
+                intensity: { value: 1.0 }
             },
             vertexShader: `
                 varying vec2 vUv;
+                varying vec3 vNormal;
                 void main() {
                     vUv = uv;
+                    vNormal = normalize(normalMatrix * normal);
                     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
                 }
             `,
             fragmentShader: `
                 uniform float time;
                 uniform vec3 color;
+                uniform float intensity;
                 varying vec2 vUv;
+                varying vec3 vNormal;
                 
                 void main() {
                     vec2 center = vec2(0.5, 0.5);
                     float dist = distance(vUv, center);
-                    float glow = 1.0 - smoothstep(0.0, 0.5, dist);
-                    float flicker = 0.8 + 0.2 * sin(time * 10.0);
+                    float glow = 1.0 - smoothstep(0.0, 0.7, dist);
+                    float coronal = 0.3 + 0.7 * glow;
+                    float flicker = 0.9 + 0.1 * sin(time * 5.0 + dist * 10.0);
                     
-                    gl_FragColor = vec4(color * glow * flicker, glow);
+                    float brightness = glow * coronal * flicker * intensity;
+                    gl_FragColor = vec4(color * brightness, brightness);
                 }
             `,
             transparent: true,
             blending: THREE.AdditiveBlending
         });
 
-        // Planet materials
+        // Enhanced planet materials with realistic properties
         this.createPlanetMaterials();
         
         // Nebula material
@@ -86,18 +93,27 @@ export class CelestialRenderer {
         this.planetMaterials = {
             terrestrial: new THREE.MeshPhongMaterial({ 
                 color: 0x8c7853,
-                shininess: 10 
+                shininess: 5,
+                specular: 0x222222
             }),
             gas_giant: new THREE.MeshPhongMaterial({ 
                 color: 0xffa500,
-                shininess: 30 
+                shininess: 60,
+                specular: 0x444444,
+                transparent: true,
+                opacity: 0.9
             }),
             ice_giant: new THREE.MeshPhongMaterial({ 
                 color: 0x4fd0e7,
-                shininess: 50 
+                shininess: 80,
+                specular: 0x666666,
+                transparent: true,
+                opacity: 0.95
             }),
             moon: new THREE.MeshLambertMaterial({ 
-                color: 0x9c9c9c 
+                color: 0x9c9c9c,
+                transparent: true,
+                opacity: 0.95
             })
         };
     }
@@ -151,13 +167,14 @@ export class CelestialRenderer {
     }
 
     createPlanet(planetData) {
-        const scaledRadius = planetData.radius * CELESTIAL_DATA.VISUAL.planet_size_multiplier;
-        const scaledDistance = planetData.distance * 149597870.7 * CELESTIAL_DATA.VISUAL.distance_scale;
+        // Use more accurate scaling
+        const scaledRadius = planetData.radius * CELESTIAL_DATA.VISUAL.planet_size_multiplier * 0.001;
+        const scaledDistance = planetData.distance * 149597870.7 * CELESTIAL_DATA.VISUAL.distance_scale * 10;
         
-        const geometry = new THREE.SphereGeometry(scaledRadius, 32, 32);
+        const geometry = new THREE.SphereGeometry(scaledRadius, 64, 64);
         let material;
         
-        // Choose material based on planet type
+        // Choose material based on planet type with accurate colors
         if (planetData.type === 'terrestrial') {
             material = this.planetMaterials.terrestrial.clone();
             material.color = new THREE.Color(planetData.color);
@@ -176,21 +193,22 @@ export class CelestialRenderer {
             data: planetData,
             radius: scaledRadius,
             distance: scaledDistance,
-            period: planetData.period
+            period: planetData.period,
+            angle: Math.random() * Math.PI * 2 // Random starting position
         };
         
         this.scene.add(planet);
         this.celestialBodies.set(planetData.name, planet);
         
-        // Create orbital path
+        // Create more visible orbital path
         this.createOrbit(scaledDistance);
         
-        // Create rings for Saturn
+        // Create rings for gas giants with rings
         if (planetData.rings) {
             this.createRings(planet, scaledRadius);
         }
         
-        // Create moons
+        // Create moons with better scaling
         planetData.moons.forEach(moonData => {
             this.createMoon(moonData, planet);
         });
@@ -199,8 +217,8 @@ export class CelestialRenderer {
     }
 
     createMoon(moonData, parentPlanet) {
-        const scaledRadius = moonData.radius * CELESTIAL_DATA.VISUAL.planet_size_multiplier * 0.1;
-        const scaledDistance = moonData.distance * CELESTIAL_DATA.VISUAL.distance_scale * 0.01;
+        const scaledRadius = moonData.radius * CELESTIAL_DATA.VISUAL.planet_size_multiplier * 0.001;
+        const scaledDistance = moonData.distance * CELESTIAL_DATA.VISUAL.distance_scale * 10;
         
         const geometry = new THREE.SphereGeometry(scaledRadius, 16, 16);
         const material = this.planetMaterials.moon.clone();
@@ -294,30 +312,73 @@ export class CelestialRenderer {
 
     createStarfield() {
         const starGeometry = new THREE.BufferGeometry();
-        const starCount = 10000;
+        const starCount = 20000;
         const positions = new Float32Array(starCount * 3);
+        const colors = new Float32Array(starCount * 3);
+        const sizes = new Float32Array(starCount);
         
-        for (let i = 0; i < starCount * 3; i += 3) {
-            // Create stars in a large sphere around the solar system
-            const radius = 1e8; // Very far away
+        for (let i = 0; i < starCount; i++) {
+            const radius = 1e9; // Very far away
             const theta = Math.random() * Math.PI * 2;
             const phi = Math.acos(2 * Math.random() - 1);
             
-            positions[i] = radius * Math.sin(phi) * Math.cos(theta);
-            positions[i + 1] = radius * Math.sin(phi) * Math.sin(theta);
-            positions[i + 2] = radius * Math.cos(phi);
+            positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+            positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta);
+            positions[i * 3 + 2] = radius * Math.cos(phi);
+            
+            // Random star colors based on temperature
+            const temp = Math.random();
+            if (temp < 0.1) {
+                colors[i * 3] = 0.6; colors[i * 3 + 1] = 0.7; colors[i * 3 + 2] = 1.0; // Blue
+            } else if (temp < 0.3) {
+                colors[i * 3] = 1.0; colors[i * 3 + 1] = 1.0; colors[i * 3 + 2] = 0.9; // White
+            } else if (temp < 0.7) {
+                colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.9; colors[i * 3 + 2] = 0.7; // Yellow
+            } else {
+                colors[i * 3] = 1.0; colors[i * 3 + 1] = 0.5; colors[i * 3 + 2] = 0.3; // Red
+            }
+            
+            sizes[i] = Math.random() * 3 + 1;
         }
         
         starGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        starGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        starGeometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
         
-        const starMaterial = new THREE.PointsMaterial({
-            color: 0xffffff,
-            size: 2,
-            sizeAttenuation: false
+        const starMaterial = new THREE.ShaderMaterial({
+            uniforms: {
+                time: { value: 0 }
+            },
+            vertexShader: `
+                attribute float size;
+                attribute vec3 color;
+                varying vec3 vColor;
+                uniform float time;
+                
+                void main() {
+                    vColor = color;
+                    vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                    float twinkle = 0.8 + 0.2 * sin(time * 10.0 + position.x * 0.001);
+                    gl_PointSize = size * twinkle * (300.0 / -mvPosition.z);
+                    gl_Position = projectionMatrix * mvPosition;
+                }
+            `,
+            fragmentShader: `
+                varying vec3 vColor;
+                
+                void main() {
+                    float dist = distance(gl_PointCoord, vec2(0.5));
+                    float alpha = 1.0 - smoothstep(0.0, 0.5, dist);
+                    gl_FragColor = vec4(vColor, alpha);
+                }
+            `,
+            transparent: true,
+            vertexColors: true
         });
         
         const stars = new THREE.Points(starGeometry, starMaterial);
         this.scene.add(stars);
+        this.starfield = stars;
     }
 
     createLabel(object, text) {
@@ -340,18 +401,24 @@ export class CelestialRenderer {
         this.celestialBodies.forEach(body => {
             if (body.userData.type === 'planet') {
                 const data = body.userData;
-                const angle = (this.time / (data.period * 86400)) * 2 * Math.PI;
+                // More accurate orbital calculation
+                const orbitalSpeed = 2 * Math.PI / (data.period * 86400);
+                data.angle += orbitalSpeed * this.timeScale * deltaTime;
                 
-                body.position.x = Math.cos(angle) * data.distance;
-                body.position.z = Math.sin(angle) * data.distance;
+                body.position.x = Math.cos(data.angle) * data.distance;
+                body.position.z = Math.sin(data.angle) * data.distance;
+                
+                // Add slight orbital inclination for realism
+                body.position.y = Math.sin(data.angle * 0.1) * data.distance * 0.02;
             } else if (body.userData.type === 'moon') {
                 const data = body.userData;
                 const parent = data.parent;
-                const angle = (this.time / (data.period * 86400)) * 2 * Math.PI;
+                const orbitalSpeed = 2 * Math.PI / (data.period * 86400);
+                data.angle = (data.angle || 0) + orbitalSpeed * this.timeScale * deltaTime;
                 
-                body.position.x = parent.position.x + Math.cos(angle) * data.distance;
-                body.position.z = parent.position.z + Math.sin(angle) * data.distance;
-                body.position.y = parent.position.y;
+                body.position.x = parent.position.x + Math.cos(data.angle) * data.distance;
+                body.position.z = parent.position.z + Math.sin(data.angle) * data.distance;
+                body.position.y = parent.position.y + Math.sin(data.angle * 0.3) * data.distance * 0.05;
             }
         });
     }
@@ -399,6 +466,11 @@ export class CelestialRenderer {
         this.starMaterial.uniforms.time.value = this.time;
         this.nebulaMaterial.uniforms.time.value = this.time;
         
+        // Update starfield twinkling
+        if (this.starfield) {
+            this.starfield.material.uniforms.time.value = this.time;
+        }
+        
         // Update orbital positions
         this.updateOrbits(deltaTime);
         
@@ -420,4 +492,3 @@ export class CelestialRenderer {
         this.labels = [];
     }
 }
-

@@ -186,12 +186,9 @@ export class SpaceControls {
         this.camera.fov = Math.max(this.minFov, Math.min(this.maxFov, newFov));
         this.camera.updateProjectionMatrix();
         
-        // Update UI zoom indicator
-        const speedControl = document.getElementById('speed-control');
-        if (speedControl) {
-            const zoomLevel = Math.round((this.defaultFov / this.camera.fov) * 100) / 100;
-            speedControl.textContent = `Zoom: ${zoomLevel}x`;
-        }
+        // Update movement speed based on zoom level
+        const zoomLevel = this.defaultFov / this.camera.fov;
+        this.movementSpeed = Math.max(100, 1000 * zoomLevel);
     }
 
     update(deltaTime) {
@@ -241,9 +238,10 @@ export class SpaceControls {
     resetView(target) {
         // Reset to a default view of the target
         if (target) {
-            const distance = target.userData.radius ? target.userData.radius * 5 : 1000;
+            const distance = target.userData.radius ? target.userData.radius * 3 : 100000;
             this.camera.position.copy(target.position);
             this.camera.position.z += distance;
+            this.camera.position.y += distance * 0.3;
             this.camera.lookAt(target.position);
             
             // Reset rotation tracking
@@ -251,6 +249,10 @@ export class SpaceControls {
             euler.setFromQuaternion(this.camera.quaternion, 'YXZ');
             this.mouseX = euler.y;
             this.mouseY = euler.x;
+            
+            // Reset FOV for better viewing
+            this.camera.fov = this.defaultFov;
+            this.camera.updateProjectionMatrix();
         }
         
         this.velocity.set(0, 0, 0);
