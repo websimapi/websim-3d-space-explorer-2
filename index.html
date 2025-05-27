@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Space Explorer</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="loading-screen">
+        <div class="loading-content">
+            <h1>SPACE EXPLORER</h1>
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+            <p>Initializing stellar cartography...</p>
+        </div>
+    </div>
+
+    <div id="app">
+        <canvas id="space-canvas"></canvas>
+        
+        <!-- UI Overlay -->
+        <div id="ui-overlay">
+            <!-- Top HUD -->
+            <div class="top-hud">
+                <div class="system-info">
+                    <h2 id="current-system">Solar System</h2>
+                    <p id="current-location">Earth Orbit</p>
+                </div>
+                <div class="navigation-controls">
+                    <button id="reset-view">Reset View</button>
+                    <button id="toggle-labels">Toggle Labels</button>
+                    <button id="speed-control">Speed: 1x</button>
+                </div>
+            </div>
+
+            <!-- Object Info Panel -->
+            <div id="info-panel" class="hidden">
+                <div class="panel-header">
+                    <h3 id="object-name">Object Name</h3>
+                    <button id="close-panel">&times;</button>
+                </div>
+                <div class="panel-content">
+                    <div id="object-details"></div>
+                </div>
+            </div>
+
+            <!-- Controls Help -->
+            <div class="controls-help">
+                <div class="control-group">
+                    <span class="desktop-only">WASD: Move | Mouse: Look | Scroll: Zoom</span>
+                    <span class="mobile-only">Touch: Look | Pinch: Zoom</span>
+                </div>
+            </div>
+
+            <!-- System Selector -->
+            <div class="system-selector">
+                <select id="system-select">
+                    <option value="solar">Solar System</option>
+                    <option value="alpha-centauri">Alpha Centauri</option>
+                    <option value="local-stars">Local Stars</option>
+                    <option value="milky-way">Milky Way View</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Mobile Controls -->
+        <div id="mobile-controls" class="mobile-only">
+            <div id="movement-joystick"></div>
+        </div>
+    </div>
+
+    <!-- Import Map -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.158.0/build/three.module.js",
+            "three/controls": "https://unpkg.com/three@0.158.0/examples/jsm/controls/OrbitControls.js",
+            "nipple": "https://unpkg.com/nipplejs@0.10.1/dist/nipplejs.min.js"
+        }
+    }
+    </script>
+
+    <!-- Scripts -->
+    <script src="celestial-data.js"></script>
+    <script src="controls.js"></script>
+    <script src="celestial-bodies.js"></script>
+    <script src="ui.js"></script>
+    <script src="main.js"></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
+
